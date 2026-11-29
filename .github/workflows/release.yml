@@ -17,7 +17,6 @@ jobs:
       contents: write # create GitHub releases and upload release assets
     uses: berquerant/reusable-workflows/.github/workflows/goreleaser-release.yml@v0.10.1
     with:
-      setup-mode: go
       pre-release-command: ./task lint && ./task test
       version-package: berquerant/install-via-git-go/version
       timeout-minutes: 10
