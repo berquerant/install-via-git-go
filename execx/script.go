@@ -1,11 +1,12 @@
 package execx
 
 import (
+	"context"
+	"os"
+
+	"berquerant/install-via-git-go/errorx"
 	"berquerant/install-via-git-go/filepathx"
 	"berquerant/install-via-git-go/logx"
-	"context"
-
-	ex "github.com/berquerant/execx"
 )
 
 func NewRawScript(content string, shell ...string) *RawScript {
@@ -24,25 +25,46 @@ func (s *RawScript) Execute(ctx context.Context, opt ...ConfigOption) (Result, e
 	config := NewConfigBuilder().Dir(filepathx.PWD()).Env(NewEnv()).Build()
 	config.Apply(opt...)
 
-	script := ex.NewScript(s.content, s.shell[0], s.shell[1:]...)
-	script.Env.Merge(ex.EnvFromEnviron())
-	script.Env.Merge(config.Env.Get())
+	env := EnvFromEnviron()
+	env.Merge(config.Env.Get())
 
-	var (
-		result Result
-		err    error
-	)
-	err = script.Runner(func(cmd *ex.Cmd) error {
-		logx.Debug("exec script")
-		logx.DebugRaw(s.content)
+	scriptPath, err := writeScriptFile(env.Expand(s.content))
+	if err != nil {
+		return Result{}, errorx.Errorf(err, "prepare script file")
+	}
+	defer func() {
+		_ = os.Remove(scriptPath)
+	}()
 
-		cmd.Dir = config.Dir.Get().String()
-		r, err := run(ctx, cmd)
-		if err != nil {
-			return err
-		}
-		result = r
-		return nil
+	logx.Debug("exec script")
+	logx.DebugRaw(s.content)
+
+	args := append(append([]string{}, s.shell...), scriptPath)
+	return run(ctx, &cmd{
+		args: args,
+		dir:  config.Dir.Get().String(),
+		env:  env,
 	})
-	return result, err
+}
+
+func writeScriptFile(content string) (string, error) {
+	f, err := os.CreateTemp("", "ivg-script-*")
+	if err != nil {
+		return "", err
+	}
+	name := f.Name()
+	if _, err := f.WriteString(content); err != nil {
+		_ = f.Close()
+		_ = os.Remove(name)
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(name)
+		return "", err
+	}
+	if err := os.Chmod(name, 0755); err != nil {
+		_ = os.Remove(name)
+		return "", err
+	}
+	return name, nil
 }

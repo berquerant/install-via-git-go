@@ -181,7 +181,6 @@ Multi-platform binaries are released via GoReleaser:
 |---------|---------|
 | `github.com/spf13/cobra` | CLI framework |
 | `github.com/goccy/go-yaml` | YAML parser |
-| `github.com/berquerant/execx` | Shell script execution |
 | `github.com/go-git/go-git/v5` | git operations (transitive) |
 | `golang.org/x/exp` | Experimental Go stdlib extensions |
 | `gotest.tools/gotestsum` | Test runner |
