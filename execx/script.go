@@ -5,7 +5,6 @@ import (
 	"os"
 
 	"berquerant/install-via-git-go/errorx"
-	"berquerant/install-via-git-go/filepathx"
 	"berquerant/install-via-git-go/logx"
 )
 
@@ -22,11 +21,10 @@ type RawScript struct {
 }
 
 func (s *RawScript) Execute(ctx context.Context, opt ...ConfigOption) (Result, error) {
-	config := NewConfigBuilder().Dir(filepathx.PWD()).Env(NewEnv()).Build()
-	config.Apply(opt...)
+	cfg := newConfig(opt...)
 
 	env := EnvFromEnviron()
-	env.Merge(config.Env.Get())
+	env.Merge(cfg.env)
 
 	scriptPath, err := writeScriptFile(env.Expand(s.content))
 	if err != nil {
@@ -42,7 +40,7 @@ func (s *RawScript) Execute(ctx context.Context, opt ...ConfigOption) (Result, e
 	args := append(append([]string{}, s.shell...), scriptPath)
 	return run(ctx, &cmd{
 		args: args,
-		dir:  config.Dir.Get().String(),
+		dir:  cfg.dir.String(),
 		env:  env,
 	})
 }
