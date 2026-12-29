@@ -49,7 +49,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.53.3 // indirect
 	github.com/aws/smithy-go v1.28.12 // indirect
-	github.com/berquerant/dataclass v0.4.0 // indirect
 	github.com/berquerant/goconfig v0.6.1 // indirect
 	github.com/bgentry/go-netrc v0.0.0-20140422174119-9fd32a8b3d3d // indirect
 	github.com/bitfield/gotestdox v0.2.2 // indirect
@@ -143,7 +142,6 @@ require (
 )
 
 tool (
-	github.com/berquerant/dataclass
 	github.com/berquerant/goconfig
 	github.com/go-task/task/v3/cmd/task
 	golang.org/x/tools/cmd/stringer

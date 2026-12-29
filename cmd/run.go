@@ -172,12 +172,12 @@ func (r *installRunner) run(ctx context.Context) error {
 	logx.Info("run strategy", logx.S("type", r.fact.SelectStrategy().String()))
 	err := runner.NewStrategy(
 		r.Argument,
-		r.fact.SelectStrategy().Runner(strategy.NewRunnerConfig(
-			r.Config.URI,
-			r.Config.Branch,
-			keeper.Locker().Pair(),
-			r.gitCommand,
-		)),
+		r.fact.SelectStrategy().Runner(strategy.RunnerConfig{
+			Repo:    r.Config.URI,
+			Branch:  r.Config.Branch,
+			Pair:    keeper.Locker().Pair(),
+			Command: r.gitCommand,
+		}),
 	).Run(ctx)
 
 	if err == nil {
