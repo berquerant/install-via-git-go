@@ -129,7 +129,7 @@ go test -short ./...
 go vet ./...
 go fix -diff ./...
 
-# Code generation (stringer, dataclass, goconfig)
+# Code generation (stringer, goconfig)
 go generate ./...
 ```
 
@@ -140,7 +140,7 @@ go generate ./...
 - **Go 1.26+**
 - All changes must pass `go tool task` (lint + test + build)
 - Generated files follow the `*_generated.go` naming convention — do **not** edit manually
-- `go generate ./...` produces: `stringer` (String() methods), `dataclass` (data classes), `goconfig` (config)
+- `go generate ./...` produces: `stringer` (String() methods), `goconfig` (config)
 
 ### Error Handling
 

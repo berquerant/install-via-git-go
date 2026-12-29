@@ -1,6 +1,8 @@
 package strategy
 
 import (
+	"berquerant/install-via-git-go/git"
+	"berquerant/install-via-git-go/lock"
 	"context"
 	"errors"
 )
@@ -9,7 +11,12 @@ type Runner interface {
 	Run(ctx context.Context) error
 }
 
-//go:generate go tool dataclass -type "RunnerConfig" -field "Repo string|Branch string|Pair *lock.Pair|Command git.Command" -output run_dataclass_generated.go
+type RunnerConfig struct {
+	Repo    string
+	Branch  string
+	Pair    *lock.Pair
+	Command git.Command
+}
 
 var (
 	ErrNoopStrategy    = errors.New("NoopStrategy")
@@ -52,15 +59,15 @@ type UpdateToLatestWithLock struct {
 }
 
 func (r *UpdateToLatestWithLock) Run(ctx context.Context) error {
-	current := r.c.Pair().Current
+	current := r.c.Pair.Current
 	if current == "" {
 		return ErrNoLock
 	}
-	next, err := pullAndCheckout(ctx, r.c.Command(), r.c.Branch())
+	next, err := pullAndCheckout(ctx, r.c.Command, r.c.Branch)
 	if err != nil {
 		return err
 	}
-	r.c.Pair().Next = next
+	r.c.Pair.Next = next
 	return nil
 }
 
@@ -75,19 +82,19 @@ type UpdateToLockRunner struct {
 }
 
 func (r *UpdateToLockRunner) Run(ctx context.Context) error {
-	current := r.c.Pair().Current
+	current := r.c.Pair.Current
 	if current == "" {
 		return ErrNoLock
 	}
-	_ = r.c.Command().Checkout(ctx, r.c.Branch())
-	if err := r.c.Command().Fetch(ctx); err != nil {
+	_ = r.c.Command.Checkout(ctx, r.c.Branch)
+	if err := r.c.Command.Fetch(ctx); err != nil {
 		return err
 	}
-	if err := r.c.Command().PullForce(ctx, r.c.Branch()); err != nil {
+	if err := r.c.Command.PullForce(ctx, r.c.Branch); err != nil {
 		return err
 	}
 
-	repoCurrent, err := r.c.Command().GetCommitHash(ctx)
+	repoCurrent, err := r.c.Command.GetCommitHash(ctx)
 	if err != nil {
 		return err
 	}
@@ -95,7 +102,7 @@ func (r *UpdateToLockRunner) Run(ctx context.Context) error {
 		return nil
 	}
 
-	return r.c.Command().Checkout(ctx, current)
+	return r.c.Command.Checkout(ctx, current)
 }
 
 func NewCreateLatestLockRunner(c RunnerConfig) *CreateLatestLockRunner {
@@ -109,17 +116,17 @@ type CreateLatestLockRunner struct {
 }
 
 func (r *CreateLatestLockRunner) Run(ctx context.Context) error {
-	current, err := r.c.Command().GetCommitHash(ctx)
+	current, err := r.c.Command.GetCommitHash(ctx)
 	if err != nil {
 		return err
 	}
-	r.c.Pair().Current = current
+	r.c.Pair.Current = current
 
-	next, err := pullAndCheckout(ctx, r.c.Command(), r.c.Branch())
+	next, err := pullAndCheckout(ctx, r.c.Command, r.c.Branch)
 	if err != nil {
 		return err
 	}
-	r.c.Pair().Next = next
+	r.c.Pair.Next = next
 	return nil
 }
 
@@ -134,11 +141,11 @@ type CreateLockRunner struct {
 }
 
 func (r *CreateLockRunner) Run(ctx context.Context) error {
-	next, err := pullAndCheckout(ctx, r.c.Command(), r.c.Branch())
+	next, err := pullAndCheckout(ctx, r.c.Command, r.c.Branch)
 	if err != nil {
 		return err
 	}
-	r.c.Pair().Next = next
+	r.c.Pair.Next = next
 	return nil
 }
 
@@ -153,21 +160,21 @@ type InitFromEmptyToLatestRunner struct {
 }
 
 func (r *InitFromEmptyToLatestRunner) Run(ctx context.Context) error {
-	if err := r.c.Command().Clone(ctx, r.c.Repo()); err != nil {
+	if err := r.c.Command.Clone(ctx, r.c.Repo); err != nil {
 		return err
 	}
-	if err := r.c.Command().PullForce(ctx, r.c.Branch()); err != nil {
+	if err := r.c.Command.PullForce(ctx, r.c.Branch); err != nil {
 		return err
 	}
-	if err := r.c.Command().Checkout(ctx, r.c.Branch()); err != nil {
+	if err := r.c.Command.Checkout(ctx, r.c.Branch); err != nil {
 		return err
 	}
 
-	next, err := r.c.Command().GetCommitHash(ctx)
+	next, err := r.c.Command.GetCommitHash(ctx)
 	if err != nil {
 		return err
 	}
-	r.c.Pair().Next = next
+	r.c.Pair.Next = next
 	return nil
 }
 
@@ -182,17 +189,17 @@ type InitFromEmptyToLockRunner struct {
 }
 
 func (r *InitFromEmptyToLockRunner) Run(ctx context.Context) error {
-	if r.c.Pair().Current == "" {
+	if r.c.Pair.Current == "" {
 		return ErrNoLock
 	}
-	if err := r.c.Command().Clone(ctx, r.c.Repo()); err != nil {
+	if err := r.c.Command.Clone(ctx, r.c.Repo); err != nil {
 		return err
 	}
-	if err := r.c.Command().PullForce(ctx, r.c.Branch()); err != nil {
+	if err := r.c.Command.PullForce(ctx, r.c.Branch); err != nil {
 		return err
 	}
 
-	return r.c.Command().Checkout(ctx, r.c.Pair().Current)
+	return r.c.Command.Checkout(ctx, r.c.Pair.Current)
 }
 
 func NewInitFromEmptyRunner(c RunnerConfig) *InitFromEmptyRunner {
@@ -206,21 +213,21 @@ type InitFromEmptyRunner struct {
 }
 
 func (r *InitFromEmptyRunner) Run(ctx context.Context) error {
-	if err := r.c.Command().Clone(ctx, r.c.Repo()); err != nil {
+	if err := r.c.Command.Clone(ctx, r.c.Repo); err != nil {
 		return err
 	}
-	if err := r.c.Command().PullForce(ctx, r.c.Branch()); err != nil {
+	if err := r.c.Command.PullForce(ctx, r.c.Branch); err != nil {
 		return err
 	}
-	if err := r.c.Command().Checkout(ctx, r.c.Branch()); err != nil {
+	if err := r.c.Command.Checkout(ctx, r.c.Branch); err != nil {
 		return err
 	}
-	next, err := r.c.Command().GetCommitHash(ctx)
+	next, err := r.c.Command.GetCommitHash(ctx)
 	if err != nil {
 		return err
 	}
 
-	r.c.Pair().Next = next
+	r.c.Pair.Next = next
 	return nil
 }
 
@@ -267,5 +274,5 @@ type RemoveRunner struct {
 }
 
 func (r *RemoveRunner) Run(_ context.Context) error {
-	return r.c.Command().CLI().Dir().Remove()
+	return r.c.Command.CLI().Dir().Remove()
 }
