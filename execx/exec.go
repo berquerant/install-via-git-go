@@ -11,11 +11,8 @@ import (
 	"sync"
 
 	"berquerant/install-via-git-go/errorx"
-	"berquerant/install-via-git-go/filepathx"
 	"berquerant/install-via-git-go/logx"
 )
-
-//go:generate go tool goconfig -field "Dir filepathx.DirPath|Env Env" -option -output exec_config_generated.go
 
 // Executor is a shell command executor.
 type Executor interface {
@@ -65,15 +62,14 @@ type cmd struct {
 }
 
 func (c *Command) Execute(ctx context.Context, opt ...ConfigOption) (Result, error) {
-	config := NewConfigBuilder().Dir(filepathx.PWD()).Env(NewEnv()).Build()
-	config.Apply(opt...)
+	cfg := newConfig(opt...)
 
 	env := EnvFromEnviron()
-	env.Merge(config.Env.Get())
+	env.Merge(cfg.env)
 
 	return run(ctx, &cmd{
 		args: c.args,
-		dir:  config.Dir.Get().String(),
+		dir:  cfg.dir.String(),
 		env:  env,
 	})
 }

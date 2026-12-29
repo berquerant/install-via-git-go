@@ -3,7 +3,6 @@ package script
 import (
 	"berquerant/install-via-git-go/errorx"
 	"berquerant/install-via-git-go/execx"
-	"berquerant/install-via-git-go/filepathx"
 	"context"
 )
 
@@ -22,11 +21,8 @@ type SerialRunner struct {
 }
 
 func (r *SerialRunner) Run(ctx context.Context, opt ...execx.ConfigOption) error {
-	config := execx.NewConfigBuilder().Dir(filepathx.PWD()).Env(execx.NewEnv()).Build()
-	config.Apply(opt...)
-
 	for i, exe := range r.executors {
-		_, err := exe.Execute(ctx, execx.WithDir(config.Dir.Get()), execx.WithEnv(config.Env.Get()))
+		_, err := exe.Execute(ctx, opt...)
 		if err != nil {
 			return errorx.Errorf(err, "serial runner index %d", i)
 		}

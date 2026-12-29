@@ -6,13 +6,11 @@ import (
 	"os"
 )
 
-//go:generate go tool goconfig -field "Rename bool" -option -output backup_config_generated.go
-
 type Maker interface {
 	// Copy copies origin to backup.
 	Copy() error
 	// Restore moves backup to origin.
-	Restore(opt ...ConfigOption) error
+	Restore() error
 	// Close removes backup.
 	Close() error
 	// Move moves origin to backup.
@@ -47,12 +45,7 @@ type Backup struct {
 	path   filepathx.Path
 }
 
-func (b *Backup) Restore(opt ...ConfigOption) error {
-	config := NewConfigBuilder().Rename(false).Build()
-	config.Apply(opt...)
-	if config.Rename.Get() {
-		return b.path.Rename(b.origin)
-	}
+func (b *Backup) Restore() error {
 	return b.move(b.origin, b.path)
 }
 
